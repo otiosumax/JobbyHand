@@ -1,0 +1,637 @@
+openapi: 3.1.0
+info:
+  title: JobbyHand Catalog API
+  version: 1.0.0
+  summary: Каталог разовых услуг с Авито, Профи.ру и Яндекс Услуг
+  description: |
+    Контракт MVP. Единственный потребитель: SPA JobbyHand (React).
+    Бэкенд: агрегатор, наполняется фоновым импортом, HTTP-эндпоинтов для импорта нет.
+
+    Общие правила:
+    - База: тот же origin, префикс /api. В dev фронтенд проксирует /api на бэкенд.
+    - Формат: JSON UTF-8, кроме GET /api/listings/{id}/go (302/HTML).
+    - Аутентификации нет. Cookie не используется.
+    - Деньги: целые рубли, без копеек. Валюта всегда RUB, поле отсутствует.
+    - Даты: ISO 8601 UTC, например 2026-12-12T09:40:00Z.
+    - Рейтинг: число 0–5 с одним знаком после запятой в JSON (точка), приведён к общей шкале.
+    - null означает «значения нет», а не 0. Фронтенд показывает «цена не указана» и «нет оценки».
+    - Ошибки: единый формат {error:{code,message,field?}}. message на английском для логов;
+      интерфейс показывает свои тексты и опирается только на code и field.
+    - Неверные параметры: 400, не 422 (FastAPI по умолчанию отдаёт 422, это нужно переопределить).
+    - GET /api/listings/{id}/go не принимает URL от клиента: адрес берётся только из БД (защита от open redirect).
+  contact:
+    name: JobbyHand frontend
+
+servers:
+  - url: /
+    description: Same origin, префикс /api
+
+security: []
+
+tags:
+  - name: catalog
+    description: Каталог, категории и карточка
+  - name: redirect
+    description: Переход на площадку
+
+paths:
+  /api/categories:
+    get:
+      tags: [catalog]
+      operationId: listCategories
+      summary: Виды услуг для фильтра
+      description: |
+        Полный справочник категорий. Кэшируется на клиенте на всю сессию.
+        Порядок: name по возрастанию, стабильный.
+      responses:
+        '200':
+          description: Справочник
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CategoryList'
+              examples:
+                default:
+                  value:
+                    items:
+                      - {id: plumbing, name: Сантехника}
+                      - {id: electric, name: Электрика}
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/listings:
+    get:
+      tags: [catalog]
+      operationId: listListings
+      summary: Каталог с фильтрами, сортировкой и пагинацией
+      description: |
+        Все параметры необязательные. Дефолты: city=moscow, sort=rating_desc, page=1, limit=20.
+        Фронтенд не передаёт параметр, если он равен дефолту.
+
+        Фильтры:
+        - category: только объявления этой категории. Неизвестный id даёт 400 с field=category
+          (фронтенд показывает состояние «такой категории нет»), пустая категория даёт 200 и items=[].
+        - price_min/price_max: применяются только к объявлениям с price != null.
+        - price_unit: если задан, возвращаются только объявления с этой единицей цены.
+        - rating_min: применяется только к объявлениям с rating != null.
+        - city: любой slug; для неизвестного города 200 и items=[] (не ошибка).
+      parameters:
+        - $ref: '#/components/parameters/Category'
+        - $ref: '#/components/parameters/City'
+        - $ref: '#/components/parameters/PriceMin'
+        - $ref: '#/components/parameters/PriceMax'
+        - $ref: '#/components/parameters/PriceUnit'
+        - $ref: '#/components/parameters/RatingMin'
+        - $ref: '#/components/parameters/Sort'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Страница каталога
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListingPage'
+              examples:
+                default:
+                  value:
+                    items:
+                      - id: 123
+                        title: Установка смесителя
+                        specialistName: Иван П.
+                        categoryId: plumbing
+                        categoryName: Сантехника
+                        city: Москва
+                        price: 1500
+                        priceUnit: service
+                        rating: 4.8
+                        reviewsCount: 37
+                        source: avito
+                    page: 1
+                    limit: 20
+                    total: 84
+                    generatedAt: '2026-12-12T09:40:00Z'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/listings/{id}:
+    get:
+      tags: [catalog]
+      operationId: getListing
+      summary: Карточка объявления
+      description: |
+        Возвращает объявление и пишет серверное событие listing_view.
+        sourceUrl наружу не отдаётся: выход только через /api/listings/{id}/go.
+        404: id не существует. 410: объявление было, но снято с площадки (is_active=false).
+        Фронтенд для 404 и 410 показывает одно состояние «объявление снято».
+      parameters:
+        - $ref: '#/components/parameters/ListingId'
+      responses:
+        '200':
+          description: Карточка
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListingDetail'
+              examples:
+                default:
+                  value:
+                    id: 123
+                    title: Установка смесителя
+                    specialistName: Иван П.
+                    categoryId: plumbing
+                    categoryName: Сантехника
+                    city: Москва
+                    price: 1500
+                    priceUnit: service
+                    rating: 4.8
+                    reviewsCount: 37
+                    source: avito
+                    description: Меняет смеситель за час, старый снимает и забирает. Выезд по Москве.
+                    updatedAt: '2026-12-11T09:40:00Z'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '410':
+          $ref: '#/components/responses/Gone'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/listings/{id}/go:
+    get:
+      tags: [redirect]
+      operationId: goToListingSource
+      summary: Учёт перехода и редирект на площадку
+      description: |
+        Вызывается обычной ссылкой <a href="/api/listings/123/go" target="_blank">, не fetch.
+        Сервер пишет событие listing_go (listingId, source, время) и отвечает 302 на исходный URL.
+        Ответ не кэшируется. 404: id не существует. 410: объявление снято.
+        Ошибки отдаются короткой HTML-страницей со ссылкой в каталог, потому что это навигация браузера.
+      parameters:
+        - $ref: '#/components/parameters/ListingId'
+      responses:
+        '302':
+          description: Редирект на исходное объявление
+          headers:
+            Location:
+              required: true
+              description: Абсолютный https-URL исходного объявления из БД
+              schema:
+                type: string
+                format: uri
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+        '404':
+          description: Объявления нет
+          content:
+            text/html:
+              schema:
+                type: string
+        '410':
+          description: Объявление снято
+          content:
+            text/html:
+              schema:
+                type: string
+        '500':
+          description: Внутренняя ошибка
+          content:
+            text/html:
+              schema:
+                type: string
+
+components:
+  parameters:
+    ListingId:
+      name: id
+      in: path
+      required: true
+      description: Внутренний идентификатор объявления
+      schema:
+        type: integer
+        minimum: 1
+
+    Category:
+      name: category
+      in: query
+      required: false
+      description: id категории из /api/categories
+      schema:
+        type: string
+        pattern: '^[a-z][a-z0-9-]{1,31}$'
+
+    City:
+      name: city
+      in: query
+      required: false
+      description: Slug города; в MVP наполнена только Москва
+      schema:
+        type: string
+        pattern: '^[a-z][a-z0-9-]{1,31}$'
+        default: moscow
+
+    PriceMin:
+      name: price_min
+      in: query
+      required: false
+      description: Нижняя граница цены в рублях, включая границу
+      schema:
+        type: integer
+        minimum: 0
+
+    PriceMax:
+      name: price_max
+      in: query
+      required: false
+      description: Верхняя граница цены в рублях, включая границу; должна быть >= price_min
+      schema:
+        type: integer
+        minimum: 0
+
+    PriceUnit:
+      name: price_unit
+      in: query
+      required: false
+      description: Единица цены; нужна, чтобы сравнивать сопоставимые цены
+      schema:
+        $ref: '#/components/schemas/PriceUnit'
+
+    RatingMin:
+      name: rating_min
+      in: query
+      required: false
+      description: Минимальный рейтинг по шкале 0–5, включая границу
+      schema:
+        type: number
+        minimum: 0
+        maximum: 5
+
+    Sort:
+      name: sort
+      in: query
+      required: false
+      description: |
+        Порядок сортировки. Пустые значения (null) всегда в конце.
+        rating_desc: rating DESC NULLS LAST, reviews_count DESC NULLS LAST, price ASC NULLS LAST, id ASC
+        reviews_desc: reviews_count DESC NULLS LAST, rating DESC NULLS LAST, price ASC NULLS LAST, id ASC
+        price_asc: price ASC NULLS LAST, rating DESC NULLS LAST, id ASC
+        price_desc: price DESC NULLS LAST, rating DESC NULLS LAST, id ASC
+      schema:
+        type: string
+        enum: [rating_desc, reviews_desc, price_asc, price_desc]
+        default: rating_desc
+
+    Page:
+      name: page
+      in: query
+      required: false
+      description: Номер страницы, начиная с 1. За пределами total отдаётся 200 и items=[]
+      schema:
+        type: integer
+        minimum: 1
+        default: 1
+
+    Limit:
+      name: limit
+      in: query
+      required: false
+      description: Размер страницы
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+
+  schemas:
+    Category:
+      type: object
+      additionalProperties: false
+      required: [id, name]
+      properties:
+        id:
+          type: string
+          pattern: '^[a-z][a-z0-9-]{1,31}$'
+          examples: [plumbing]
+        name:
+          type: string
+          minLength: 1
+          maxLength: 60
+          examples: [Сантехника]
+
+    CategoryList:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Category'
+
+    Source:
+      type: string
+      description: Площадка-источник
+      enum: [avito, profi, yandex]
+
+    PriceUnit:
+      type: string
+      description: |
+        service: за услугу, hour: за час, m2: за квадратный метр.
+        Значения не пересчитываются между собой ни на бэкенде, ни на фронтенде.
+      enum: [service, hour, m2]
+
+    ListingSummary:
+      type: object
+      additionalProperties: false
+      required:
+        [id, title, specialistName, categoryId, categoryName, city,
+         price, priceUnit, rating, reviewsCount, source]
+      properties:
+        id:
+          type: integer
+          minimum: 1
+          examples: [123]
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+          examples: [Установка смесителя]
+        specialistName:
+          type: string
+          minLength: 1
+          maxLength: 120
+          examples: [Иван П.]
+        categoryId:
+          type: string
+          pattern: '^[a-z][a-z0-9-]{1,31}$'
+          examples: [plumbing]
+        categoryName:
+          type: string
+          minLength: 1
+          maxLength: 60
+          examples: [Сантехника]
+        city:
+          type: string
+          minLength: 1
+          maxLength: 80
+          examples: [Москва]
+        price:
+          type: [integer, 'null']
+          minimum: 0
+          description: Цена в рублях; null, если площадка не указала цену
+          examples: [1500, null]
+        priceUnit:
+          type: [string, 'null']
+          description: Единица цены; null допустим только при price=null
+          enum: [service, hour, m2, null]
+        rating:
+          type: [number, 'null']
+          minimum: 0
+          maximum: 5
+          description: Приведён к шкале 0–5; null, если оценки нет
+          examples: [4.8, null]
+        reviewsCount:
+          type: [integer, 'null']
+          minimum: 0
+          description: Число отзывов; null, если оценки нет
+        source:
+          $ref: '#/components/schemas/Source'
+
+    ListingDetail:
+      type: object
+      additionalProperties: false
+      required:
+        [id, title, specialistName, categoryId, categoryName, city,
+         price, priceUnit, rating, reviewsCount, source, description, updatedAt]
+      properties:
+        id:
+          type: integer
+          minimum: 1
+          examples: [123]
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+          examples: [Установка смесителя]
+        specialistName:
+          type: string
+          minLength: 1
+          maxLength: 120
+          examples: [Иван П.]
+        categoryId:
+          type: string
+          pattern: '^[a-z][a-z0-9-]{1,31}$'
+          examples: [plumbing]
+        categoryName:
+          type: string
+          minLength: 1
+          maxLength: 60
+          examples: [Сантехника]
+        city:
+          type: string
+          minLength: 1
+          maxLength: 80
+          examples: [Москва]
+        price:
+          type: [integer, 'null']
+          minimum: 0
+          description: Цена в рублях; null, если площадка не указала цену
+          examples: [1500, null]
+        priceUnit:
+          type: [string, 'null']
+          description: Единица цены; null допустим только при price=null
+          enum: [service, hour, m2, null]
+        rating:
+          type: [number, 'null']
+          minimum: 0
+          maximum: 5
+          description: Приведён к шкале 0–5; null, если оценки нет
+          examples: [4.8, null]
+        reviewsCount:
+          type: [integer, 'null']
+          minimum: 0
+          description: Число отзывов; null, если оценки нет
+        source:
+          $ref: '#/components/schemas/Source'
+        description:
+          type: [string, 'null']
+          maxLength: 4000
+          description: Текст объявления; null, если площадка его не дала
+        updatedAt:
+          type: string
+          format: date-time
+          description: Время последней успешной синхронизации с площадкой
+
+    ListingPage:
+      type: object
+      additionalProperties: false
+      required: [items, page, limit, total, generatedAt]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ListingSummary'
+        page:
+          type: integer
+          minimum: 1
+        limit:
+          type: integer
+          minimum: 1
+        total:
+          type: integer
+          minimum: 0
+          description: Общее число объявлений под текущие фильтры
+        generatedAt:
+          type: string
+          format: date-time
+          description: Время формирования ответа; показывается как «обновлено»
+
+    ErrorBody:
+      type: object
+      additionalProperties: false
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          enum: [invalid_parameter, not_found, gone, internal_error]
+        message:
+          type: string
+          description: Диагностика для логов, не для пользователя
+        field:
+          type: string
+          description: Имя параметра или поля при invalid_parameter
+
+    Error:
+      type: object
+      additionalProperties: false
+      required: [error]
+      properties:
+        error:
+          $ref: '#/components/schemas/ErrorBody'
+
+  responses:
+    BadRequest:
+      description: Неверный параметр
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            invalidLimit:
+              value:
+                error:
+                  code: invalid_parameter
+                  message: limit must be between 1 and 100
+                  field: limit
+            unknownCategory:
+              value:
+                error:
+                  code: invalid_parameter
+                  message: unknown category
+                  field: category
+
+    NotFound:
+      description: Объявление не найдено
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            default:
+              value:
+                error:
+                  code: not_found
+                  message: listing not found
+
+    Gone:
+      description: Объявление снято с площадки
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            default:
+              value:
+                error:
+                  code: gone
+                  message: listing is no longer available
+
+    InternalError:
+      description: Внутренняя ошибка
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            default:
+              value:
+                error:
+                  code: internal_error
+                  message: unexpected error
+
+x-invariants:
+  ids: >
+    id объявления: целое, внутреннее, стабильное. id категории: строковый slug.
+    external_id и source_url наружу не отдаются.
+  null_order: >
+    rating, reviewsCount, price могут быть null. При любой сортировке null в конце.
+    Тай-брейк: id ASC последним, чтобы страницы не плыли.
+  filters: >
+    price_min/price_max/rating_min отсекают null-значения. category проверяется по справочнику.
+    Неизвестная категория: 400 field=category. Неизвестный город: 200, items=[].
+  pagination: >
+    page и limit возвращаются как пришли. page за пределами total: 200, items=[], total корректен.
+    total не зависит от page/limit.
+  errors: >
+    Коды: invalid_parameter (400), not_found (404), gone (410), internal_error (500).
+    stack trace наружу не отдаётся. 500 не раскрывает SQL и имена таблиц.
+  security: >
+    /go не принимает URL. Location строится из БД. Разрешены только https.
+  encoding: >
+    JSON UTF-8 без BOM. Кириллица не экранируется.
+
+x-metrics:
+  goal: >
+    Ключевая метрика: переходы на площадку / открытия карточек.
+  listing_view:
+    when: успешный GET /api/listings/{id} (200)
+    fields: [listingId, source, at]
+    note: >
+      Пишется сервером при каждом запросе. Уникальность по сессии не требуется в MVP;
+      если появится cookie, окно 30 минут. Префетч карточки на фронтенде запрещён,
+      иначе метрика завышается.
+  listing_go:
+    when: GET /api/listings/{id}/go
+    fields: [listingId, source, at]
+    note: Считать каждый клик; дедупликация в 3 секунды допустима, но не обязательна.
+  ratio: number of listing_go / number of listing_view
+
+x-frontend-contract:
+  base: /api, same origin; dev proxy /api → backend
+  cache:
+    categories: вся сессия
+    listings: staleTime 5 минут, ключ включает все параметры
+    detail: 60 секунд
+    /go: no-store
+  links:
+    detail: /listings/{id}
+    outbound: /api/listings/{id}/go, target=_blank, rel=noopener noreferrer
+  forbidden:
+    - sourceUrl в ответах
+    - fetch на /go
+    - префетч GET /api/listings/{id} на hover или focus
+  limits:
+    page_size_default: 20
+    page_size_max: 100
+
+x-out-of-scope:
+  - авторизация, избранное, сравнение, аккаунт
+  - текстовый поиск и поиск по мастеру
+  - отзывы и их тексты, фото мастеров
+  - карта и геокодинг, выбор города в интерфейсе
+  - HTTP-эндпоинты импорта и админки: импорт идёт фоновой задачей
+  - публичная аналитика и /api/metrics

@@ -1,0 +1,230 @@
+.page {
+  padding-top: var(--space-xl);
+}
+
+.back {
+  display: inline-block;
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+  text-decoration: none;
+}
+.back:hover {
+  color: var(--color-ink);
+  text-decoration: underline;
+  text-underline-offset: 0.16em;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  grid-template-areas:
+    "head panel"
+    "body panel";
+  gap: var(--space-lg) var(--gap-columns);
+  align-items: start;
+  margin-top: var(--space-md);
+}
+
+.head {
+  grid-area: head;
+  min-width: 0;
+}
+
+.title {
+  font-size: clamp(1.75rem, 1.6vw + 1.1rem, 2.5rem);
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+  max-width: 24ch;
+}
+
+.master {
+  margin-top: var(--space-2xs);
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+}
+
+.panelCol {
+  grid-area: panel;
+  position: sticky;
+  top: var(--space-lg);
+  min-width: 0;
+}
+
+.body {
+  grid-area: body;
+  max-width: 62ch;
+  min-width: 0;
+}
+
+.description {
+  margin-top: var(--space-md);
+}
+
+.descriptionEmpty {
+  margin-top: var(--space-md);
+  color: var(--color-muted);
+}
+
+.facts {
+  display: grid;
+  gap: var(--space-sm);
+  margin: var(--space-lg) 0 0;
+}
+
+.factsRow {
+  display: flex;
+  gap: var(--space-md);
+}
+
+.factsRow dt {
+  flex: 0 0 96px;
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+}
+
+.factsRow dd {
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
+.how {
+  margin-top: var(--space-xl);
+  padding-top: var(--space-md);
+  border-top: var(--rule-hair) solid var(--color-rule);
+}
+
+.how h2 {
+  font-family: var(--font-body);
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+
+.how ol {
+  display: grid;
+  gap: var(--space-2xs);
+  margin: var(--space-sm) 0 0;
+  padding-left: var(--space-lg);
+}
+
+.how li {
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+}
+
+.staleWide {
+  margin-top: var(--space-lg);
+  padding-top: var(--space-sm);
+  border-top: var(--rule-hair) solid var(--color-rule);
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+}
+
+/* скелетон */
+.skeletonTitle {
+  display: block;
+  width: 72%;
+  height: 40px;
+  border-radius: var(--radius-card);
+  background: var(--color-paper-3);
+  animation: breathe 1.2s var(--ease-in-out) infinite;
+}
+
+.skeletonLine {
+  display: block;
+  height: 14px;
+  margin-top: var(--space-md);
+  border-radius: var(--radius-card);
+  background: var(--color-paper-3);
+  animation: breathe 1.2s var(--ease-in-out) infinite;
+}
+
+.skeletonLineShort {
+  width: 60%;
+}
+
+.skeletonPanel {
+  display: grid;
+  gap: var(--space-md);
+  padding: var(--space-xl);
+  border-radius: var(--radius-card);
+  background: var(--color-ink);
+}
+
+.skeletonPanelBar {
+  height: 14px;
+  border-radius: var(--radius-card);
+  background: var(--color-rule-ink);
+  animation: breathe 1.2s var(--ease-in-out) infinite;
+}
+
+.skeletonPanelBarTall {
+  height: 52px;
+  margin-bottom: var(--space-sm);
+}
+
+/* состояния */
+.statePage {
+  padding-top: var(--space-xl);
+}
+
+.stateTitle {
+  font-size: var(--text-section);
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  margin-bottom: var(--space-lg);
+}
+
+.stateWell {
+  max-width: 56ch;
+}
+
+/* мобильная полоса */
+.bottomBar {
+  display: none;
+}
+
+@media (max-width: 60rem) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "head"
+      "panel"
+      "body";
+  }
+  .panelCol {
+    position: static;
+  }
+  .title {
+    font-size: clamp(1.5rem, 4vw + 0.6rem, 2rem);
+  }
+  .bottomBar {
+    position: fixed;
+    inset-inline: 0;
+    bottom: 0;
+    z-index: var(--z-sticky);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-md);
+    padding: var(--space-sm) var(--gutter);
+    padding-bottom: calc(var(--space-sm) + env(safe-area-inset-bottom));
+    background: var(--color-paper);
+    border-top: var(--rule-hair) solid var(--color-rule);
+  }
+  .barPrice {
+    font-size: var(--text-lg);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@media (max-width: 40rem) {
+  .panelCol :global(.price-panel) {
+    padding: var(--space-lg);
+  }
+  .panelCol :global(.pp-price) {
+    font-size: var(--text-2xl);
+  }
+  .factsRow dt {
+    flex-basis: 84px;
+  }
+}

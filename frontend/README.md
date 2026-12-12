@@ -1,32 +1,50 @@
-# React + TypeScript + Vite
+# JobbyHand, фронтенд
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Агрегатор разовых услуг: объявления с Авито, Профи.ру и Яндекс Услуг в одной смете.
 
-Currently, two official plugins are available:
+## Запуск
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
-
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```bash
+npm install
+npm run dev        # http://localhost:5173, работает на моках MSW
+npm run build      # tsc -b && vite build
+npm run lint       # oxlint
+npm run test       # vitest
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+Бэкенда пока нет: в dev все `/api/*` отвечает MSW (`src/mocks`). Настоящий API включается через `.env`:
+
+```bash
+cp .env.example .env
+# VITE_MOCK=0
+# VITE_API_URL=/api
+```
+
+Прокси `/api` на `http://localhost:8000` настроен в `vite.config.ts`.
+
+## Маршруты
+
+| Путь | Страница |
+| --- | --- |
+| `/` | Каталог всех видов услуг |
+| `/category/:id` | Каталог одного вида |
+| `/listings/:id` | Карточка объявления, 404/410 внутри маршрута |
+| `/about-data` | Как мы считаем цены и рейтинги |
+| `/terms`, `/privacy` | Условия и политика |
+| `/ui-kit` | Дизайн-система, только в dev |
+
+## Устройство
+
+- `src/app/` — роутер, layout, провайдеры.
+- `src/api/` — типы, `fetch`-клиент с `ApiError`, функции эндпоинтов.
+- `src/features/` — запросы TanStack Query, каталог (фильтры, таблица, пагинация), ценник.
+- `src/pages/` — страницы и их CSS-модули.
+- `src/styles/` — `tokens.css`, `base.css`, `ui.css`: вся дизайн-система.
+- `src/mocks/` — MSW-хендлеры и 25 тестовых объявлений.
+- `src/lib/` — форматирование, мета.
+
+Фильтры каталога живут в URL. Контракт API описан в `opencode/api-contract.yaml`, план — в `opencode/План-сайта.md`.
+
+## Правила дизайна
+
+Бумага `#FFFFF0`, чернила `#303841`, подписи `#3A4750`, акцент `#BE3144`. Акцент означает только выход на площадку, ошибки набираются чернилами. Piazzolla в заголовках, Golos Text в тексте, табличные цифры. Цвета и отступы только через переменные из `tokens.css`.

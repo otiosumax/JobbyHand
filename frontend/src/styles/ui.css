@@ -351,10 +351,12 @@
 .sort[data-active="true"] svg { opacity: 1; }
 .sort[data-dir="asc"] svg { transform: rotate(180deg); }
 
-.ledger .th-price, .ledger .cell-price { width: 18%; }
-.ledger th:nth-child(3), .ledger .cell-rating { width: 16%; }
-.ledger .cell-source { width: 14%; }
-.ledger .cell-action { width: 10%; }
+@media (min-width: 60rem) {
+  .ledger .th-price, .ledger .cell-price { width: 18%; }
+  .ledger th:nth-child(3), .ledger .cell-rating { width: 16%; }
+  .ledger .cell-source { width: 14%; }
+  .ledger .cell-action { width: 10%; }
+}
 
 .cell-service { min-width: 0; }
 .cell-title { display: block; font-weight: 600; color: var(--color-ink); text-decoration: none; }
@@ -522,7 +524,7 @@
   .ledger, .ledger tbody, .ledger tr, .ledger td { display: block; }
   .ledger tr {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) 112px;
     grid-template-areas:
       "service price"
       "rating source"
@@ -556,4 +558,36 @@
   .section-well .section-body { padding: var(--space-md); }
   .band { padding: var(--space-md); }
   .price-panel { padding: var(--space-lg); }
+}
+
+/* ---------- каркас приложения ---------- */
+.app-main { flex: 1; padding-bottom: var(--space-3xl); }
+.masthead-nav { display: flex; gap: var(--space-lg); align-items: baseline; }
+.masthead-nav a { font-size: var(--text-sm); color: var(--color-muted); text-decoration: none; }
+.masthead-nav a:hover { color: var(--color-ink); text-decoration: underline; text-underline-offset: 0.16em; }
+
+.footer-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) auto;
+  gap: var(--space-xl);
+  padding-block: var(--space-xl);
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+}
+.footer-brand { display: grid; gap: var(--space-xs); }
+.footer-note { max-width: 46ch; }
+.footer-links { display: flex; flex-direction: column; gap: var(--space-xs); }
+.footer-links a { color: var(--color-muted); text-decoration: none; }
+.footer-links a:hover { color: var(--color-ink); text-decoration: underline; text-underline-offset: 0.16em; }
+
+@media (max-width: 60rem) {
+  .footer-grid { grid-template-columns: minmax(0, 1fr); gap: var(--space-lg); }
+}
+
+.pp-no-price { font-size: var(--text-lg); color: var(--color-on-ink); }
+.pp-stale {
+  padding-top: var(--space-sm);
+  border-top: var(--rule-hair) solid var(--color-rule-ink);
+  font-size: var(--text-xs);
+  color: var(--color-on-ink-muted);
 }
