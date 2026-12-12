@@ -1,0 +1,22 @@
+# зависимости — восстанавливаются через npm ci
+node_modules/
+
+# результат компиляции TypeScript
+dist/
+
+# секреты: пароли, строки подключения
+.env
+.env.local
+.env.*.local
+
+# логи
+*.log
+npm-debug.log*
+
+# мусор редакторов и ОС
+.DS_Store
+Thumbs.db
+.idea/
+
+# локальные данные БД, если появятся
+pgdata/

@@ -1,0 +1,35 @@
+{
+ "name": "jobbyhand-backend",
+ "version": "1.0.0",
+ "private": true,
+ "description": "JobbyHand Catalog API — агрегатор разовых услуг",
+ "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json",
+    "start": "node dist/server.js",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "drizzle-kit migrate",
+    "db:studio": "drizzle-kit studio",
+    "seed": "tsx src/db/seed.ts",
+    "import": "tsx src/importer/run.ts",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+ "dependencies": {
+  "@fastify/cors": "^11.4.3",
+  "dotenv": "^18.0.10",
+  "drizzle-orm": "^0.45.4",
+  "fastify": "^5.12.9",
+  "pg": "^8.23.1",
+  "zod": "^4.6.7"
+ },
+ "devDependencies": {
+  "@types/node": "^26.6.12",
+  "@types/pg": "^8.23.1",
+  "drizzle-kit": "^0.31.11",
+  "tsx": "^4.23.15",
+  "typescript": "^7.0.2",
+  "vitest": "^5.1.2"
+ }
+}
