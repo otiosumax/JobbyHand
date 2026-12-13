@@ -12,7 +12,7 @@ npm run lint       # oxlint
 npm run test       # vitest
 ```
 
-Бэкенда пока нет: в dev все `/api/*` отвечает MSW (`src/mocks`). Настоящий API включается через `.env`:
+Бэкенд: Fastify + Postgres в `../backend`. В dev все `/api/*` по умолчанию отвечает MSW (`src/mocks`). Настоящий API включается через `.env`:
 
 ```bash
 cp .env.example .env
@@ -20,7 +20,25 @@ cp .env.example .env
 # VITE_API_URL=/api
 ```
 
-Прокси `/api` на `http://localhost:8000` настроен в `vite.config.ts`.
+Прокси `/api` на `http://localhost:3000` настроен в `vite.config.ts` (переопределяется переменной `VITE_API_PROXY_TARGET`). Бэкенд для этого должен быть запущен и применены миграции.
+
+## Весь стек в Docker
+
+Из корня репозитория:
+
+```bash
+docker compose up --build
+```
+
+Поднимаются Postgres, API и этот фронтенд на nginx:
+
+| Сервис | Адрес |
+| --- | --- |
+| фронтенд | http://localhost:8080 |
+| API | http://localhost:3000 |
+| Postgres | localhost:5434 |
+
+При старте API применяет миграции, создаёт справочники категорий и городов и загружает демо-объявления из `backend/data/listings.manual.json` (`IMPORT_DATA=1` в `docker-compose.yml`).
 
 ## Маршруты
 

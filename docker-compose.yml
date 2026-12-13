@@ -29,12 +29,34 @@ services:
       HOST: "0.0.0.0"
       NODE_ENV: production
       DB_POOL_MAX: "10"
+      # Демо-каталог: при старте API применяет миграции, сеет справочники
+      # и загружает data/listings.manual.json.
+      IMPORT_DATA: "1"
     ports:
       - "3000:3000"
     depends_on:
       db:
         condition: service_healthy
-    profiles: ["full"]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/health >/dev/null 2>&1 || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_API_URL: /api
+    container_name: jobbyhand_frontend
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    depends_on:
+      api:
+        condition: service_healthy
 
 volumes:
   jobbyhand_pgdata:
