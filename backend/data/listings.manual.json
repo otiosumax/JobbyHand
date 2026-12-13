@@ -1,0 +1,72 @@
+[
+  {
+    "source": "avito",
+    "externalId": "A-1001",
+    "url": "https://www.avito.ru/moskva/ustanovka_smesitelya_1001",
+    "title": "Установка смесителя",
+    "specialistName": "Иван П.",
+    "description": "Меняет смеситель за час, старый снимает и забирает. Выезд по Москве.",
+    "category": "plumbing",
+    "city": "moscow",
+    "priceText": "1500 ₽ за услугу",
+    "ratingText": "4.8",
+    "ratingScale": 5,
+    "reviewsText": "37 отзывов"
+  },
+  {
+    "source": "profi",
+    "externalId": "P-2002",
+    "url": "https://profi.ru/profile/2002",
+    "title": "Генеральная уборка квартиры",
+    "specialistName": "Мария С.",
+    "description": "Уборка под ключ, свои средства и техника.",
+    "category": "cleaning",
+    "city": "moscow",
+    "priceText": "от 120 ₽ за м²",
+    "ratingText": "9.6",
+    "ratingScale": 10,
+    "reviewsText": "112 отзывов"
+  },
+  {
+    "source": "yandex",
+    "externalId": "Y-3003",
+    "url": "https://uslugi.yandex.ru/profile/3003",
+    "title": "Замена розеток и выключателей",
+    "specialistName": "Алексей К.",
+    "description": "Электромонтажные работы, гарантия год.",
+    "category": "electric",
+    "city": "moscow",
+    "priceText": "договорная",
+    "ratingText": null,
+    "reviewsText": null
+  },
+  {
+    "source": "avito",
+    "externalId": "A-1004",
+    "url": "https://www.avito.ru/moskva/sborka_shkafa_1004",
+    "title": "Сборка шкафа-купе",
+    "specialistName": "Сергей В.",
+    "description": "Сборка корпусной мебели по инструкции производителя.",
+    "category": "furniture",
+    "city": "moscow",
+    "priceText": "900 ₽ за час",
+    "ratingText": "4.5",
+    "ratingScale": 5,
+    "reviewsText": "12 отзывов"
+  },
+  {
+    "source": "profi",
+    "externalId": "P-2005",
+    "url": "https://profi.ru/profile/2005",
+    "title": "Ремонт стиральной машины",
+    "specialistName": null,
+    "description": null,
+    "category": "appliance-repair",
+    "city": "moscow",
+    "priceText": "2000 ₽",
+    "priceUnitText": "за услугу",
+    "ratingText": "4.9",
+    "ratingScale": 5,
+    "reviewsText": "5 отзывов"
+  }
+]
